@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.8](https://github.com/expert-lsp/expert/compare/v0.2.7...v0.2.8) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** bump sourceror ([#1118](https://github.com/expert-lsp/expert/issues/1118)) ([203db2f](https://github.com/expert-lsp/expert/commit/203db2fe92e509b5563316ff6a7c4864fbc6bb6d))
+
 ## [0.2.7](https://github.com/expert-lsp/expert/compare/v0.2.6...v0.2.7) (2026-12-24)
 
 
