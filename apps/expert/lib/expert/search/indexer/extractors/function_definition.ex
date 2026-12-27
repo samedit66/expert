@@ -20,10 +20,16 @@ defmodule Expert.Search.Indexer.Extractors.FunctionDefinition do
       fun_type = type(definition)
       app = Reducer.application(reducer, module)
 
+      {args, args_and_guards} =
+        case def_ast do
+          {:when, _, [{_, _, args} | guards]} -> {args, [args | guards]}
+          {_, _, args} -> {args, args}
+        end
+
       entries =
         for a <- arities do
-          Entry.block_definition(
-            reducer.analysis.document.path,
+          reducer.analysis.document.path
+          |> Entry.block_definition(
             Reducer.current_block(reducer),
             Subject.mfa(module, fun_name, a),
             fun_type,
@@ -31,12 +37,7 @@ defmodule Expert.Search.Indexer.Extractors.FunctionDefinition do
             detail_range,
             app
           )
-        end
-
-      args_and_guards =
-        case def_ast do
-          {:when, _, [{_, _, args} | guards]} -> [args | guards]
-          {_, _, args} -> args
+          |> Entry.put_metadata(%{arguments: argument_names(args || [], a)})
         end
 
       {:ok, entries, [args_and_guards, body]}
@@ -84,6 +85,36 @@ defmodule Expert.Search.Indexer.Extractors.FunctionDefinition do
   def extract(_ast, _reducer) do
     :ignored
   end
+
+  # Elixir fills in defaults from the left, so a lower arity keeps the first
+  # defaults and leaves out the rest.
+  defp argument_names(args, arity) do
+    defaults_kept = arity - Enum.count(args, &(not match?({:\\, _, _}, &1)))
+
+    {names, _kept} =
+      args
+      |> Enum.with_index(1)
+      |> Enum.flat_map_reduce(defaults_kept, fn
+        {{:\\, _, [arg, _default]}, index}, kept when kept > 0 ->
+          {[argument_name(arg, index)], kept - 1}
+
+        {{:\\, _, _}, _index}, kept ->
+          {[], kept}
+
+        {arg, index}, kept ->
+          {[argument_name(arg, index)], kept}
+      end)
+
+    names
+  end
+
+  defp argument_name(pattern, index), do: variable_name(pattern) || "arg#{index}"
+
+  defp variable_name({name, _, context}) when is_atom(name) and is_atom(context),
+    do: Atom.to_string(name)
+
+  defp variable_name({:=, _, [left, right]}), do: variable_name(right) || variable_name(left)
+  defp variable_name(_pattern), do: nil
 
   def fetch_delegated_mfa(%Delegate{} = delegate, analysis, position) do
     with {:ok, segments} <- Delegate.fetch_target_segments(delegate),
