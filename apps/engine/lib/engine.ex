@@ -38,8 +38,6 @@ defmodule Engine do
     to: CodeAction,
     as: :resolve_refactor
 
-  defdelegate complete(env), to: Engine.Completion, as: :elixir_sense_expand
-
   defdelegate callables(project, path, callables), to: Engine.Completion
 
   defdelegate print_atoms(names), to: Engine.Completion

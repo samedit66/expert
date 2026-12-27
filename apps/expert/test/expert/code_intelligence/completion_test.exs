@@ -227,7 +227,6 @@ defmodule Expert.CodeIntelligence.CompletionTest do
         metadata: %{},
         arity: 0
       },
-      %Candidate.Exception{name: "#{name}-exception", full_name: full_name},
       %Candidate.Function{
         name: "my_func",
         origin: full_name,
@@ -242,7 +241,6 @@ defmodule Expert.CodeIntelligence.CompletionTest do
         metadata: %{},
         arity: 0
       },
-      %Candidate.MixTask{name: "#{name}-mix-task", full_name: full_name},
       %Candidate.Module{name: "#{name}-module", full_name: full_name},
       %Candidate.Module{name: "#{name}-submodule", full_name: "#{full_name}.Bar"},
       %Candidate.ModuleAttribute{name: "#{name}-module-attribute"},
