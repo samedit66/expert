@@ -1,5 +1,6 @@
 defmodule Expert.CodeIntelligence.Completion do
   alias Expert.CodeIntelligence.Completion.Builder
+  alias Expert.CodeIntelligence.Completion.Candidates
   alias Expert.CodeIntelligence.Completion.Translatable
   alias Expert.CodeIntelligence.Hex
   alias Expert.Configuration
@@ -22,8 +23,6 @@ defmodule Expert.CodeIntelligence.Completion do
   alias GenLSP.Structures.CompletionList
 
   require Logger
-
-  @expert_deps Enum.map([:expert | Mix.Project.deps_apps()], &Atom.to_string/1)
 
   def trigger_characters do
     [".", "@", "&", "%", "^", ":", "!", "-", "~"]
@@ -244,8 +243,8 @@ defmodule Expert.CodeIntelligence.Completion do
         |> Enum.map(&Translatable.translate(&1, Builder, env))
 
       true ->
-        project
-        |> EngineApi.complete(env)
+        env
+        |> Candidates.for_env()
         |> to_completion_items(project, env, context)
     end
   end
@@ -332,120 +331,18 @@ defmodule Expert.CodeIntelligence.Completion do
   end
 
   defp to_completion_items(
-         local_completions,
+         candidates,
          %Project{} = project,
          %Env{} = env,
          %CompletionContext{} = context
        ) do
-    debug_local_completions(local_completions)
-    project_apps = EngineApi.project_apps(project)
-
-    for result <- local_completions,
-        displayable?(project, project_apps, result),
-        applies_to_context?(project, result, context),
-        applies_to_env?(env, result),
-        %CompletionItem{} = item <- to_completion_item(result, env) do
+    for candidate <- candidates,
+        applies_to_context?(project, candidate, context),
+        applies_to_env?(env, candidate),
+        %CompletionItem{} = item <-
+          candidate |> Translatable.translate(Builder, env) |> List.wrap() do
       item
     end
-  end
-
-  defp debug_local_completions(completions) do
-    completions_by_type =
-      Enum.group_by(completions, fn %candidate_module{} ->
-        candidate_module
-        |> Atom.to_string()
-        |> String.split(".")
-        |> List.last()
-        |> String.downcase()
-      end)
-
-    log_iodata =
-      Enum.reduce(completions_by_type, ["Local completions are: ["], fn {type, completions},
-                                                                        acc ->
-        names =
-          Enum.map_join(completions, ", ", fn candidate ->
-            Map.get(candidate, :name) || Map.get(candidate, :detail)
-          end)
-
-        [acc, [type, ": (", names], ")   "]
-      end)
-
-    Logger.info([log_iodata, "]"])
-  end
-
-  defp to_completion_item(candidate, env) do
-    candidate
-    |> Translatable.translate(Builder, env)
-    |> List.wrap()
-  end
-
-  defp displayable?(%Project{} = project, project_apps, result) do
-    suggested_module =
-      case result do
-        %_{full_name: full_name} when is_binary(full_name) -> full_name
-        %_{origin: origin} when is_binary(origin) -> origin
-        _ -> ""
-      end
-
-    cond do
-      Forge.Namespace.Module.prefixed?(suggested_module) ->
-        false
-
-      # If we're working on the dependency, we should include it!
-      Project.name(project) in @expert_deps ->
-        true
-
-      true ->
-        project_module?(project, project_apps, suggested_module, result)
-    end
-  end
-
-  defp project_module?(_, _, "", _), do: true
-
-  # credo:disable-for-next-line Credo.Check.Refactor.CyclomaticComplexity
-  defp project_module?(%Project{} = project, project_apps, suggested_module, result) do
-    module = module_string_to_atom(suggested_module)
-    module_app = Application.get_application(module)
-    project_app = Application.get_application(project.project_module)
-
-    metadata = Map.get(result, :metadata)
-
-    result_app = metadata[:app]
-
-    cond do
-      module_app in project_apps ->
-        true
-
-      # This is useful for some struct field completions, where
-      # a suggested module is not always part of the result struct,
-      # but the application is.
-      # If no application is set though, it's usually part of a result
-      # that is not part of any application yet.
-      result_app in project_apps or is_nil(metadata) ->
-        true
-
-      not is_nil(module_app) and module_app == project_app ->
-        true
-
-      is_nil(module_app) and not is_nil(project.project_module) and
-          module == project.project_module ->
-        true
-
-      true ->
-        # Results not belonging to an application or the project are most
-        # likely to be defined in a test or .exs file.
-        is_nil(module_app) and is_nil(project.project_module)
-    end
-  end
-
-  defp module_string_to_atom(""), do: nil
-
-  defp module_string_to_atom(module_string) do
-    Forge.Ast.Module.to_atom(module_string)
-  rescue
-    _e in ArgumentError ->
-      # Return nil if we can't safely convert the module string to an atom
-      nil
   end
 
   defp applies_to_env?(%Env{} = env, %struct_module{} = result) do

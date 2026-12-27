@@ -62,6 +62,95 @@ defmodule Forge.Ast.AnalysisTest do
       refute {Enum, "map", 2} in env.imports
     end
 
+    test "reads the parameters and the variables bound before the cursor" do
+      env =
+        cursor_env("""
+        defmodule Example do
+          def run(first, %{key: second}) do
+            if third = first do
+              |
+              fourth = third
+            end
+          end
+        end
+        """)
+
+      assert env.variables == ["first", "second", "third"]
+    end
+
+    test "leaves out the variables of the clauses and blocks before the cursor" do
+      env =
+        cursor_env("""
+        defmodule Example do
+          def run(first) do
+            if first do
+              second = 1
+            end
+
+            case first do
+              {:ok, third} -> third
+              fourth -> |
+            end
+          end
+        end
+        """)
+
+      assert env.variables == ["first", "fourth"]
+    end
+
+    test "reads the function around the cursor and the definitions before it" do
+      env =
+        cursor_env("""
+        defmodule Example do
+          defmacro build(name), do: name
+          defp hidden(first, second), do: {first, second}
+
+          def run(first) do
+            |
+          end
+
+          def later, do: :ok
+        end
+        """)
+
+      assert env.function == {"run", 1}
+
+      assert Enum.sort(env.definitions) == [
+               {:function, "hidden", 2},
+               {:function, "run", 1},
+               {:macro, "build", 1}
+             ]
+    end
+
+    test "reads no function in the body of a module" do
+      env =
+        cursor_env("""
+        defmodule Example do
+          def run(first), do: first
+          |
+        end
+        """)
+
+      assert env.function == nil
+    end
+
+    test "reads the variables around a macro that drops its block" do
+      env =
+        cursor_env("""
+        defmodule Example do
+          require #{inspect(Drops)}
+
+          def run(first) do
+            #{inspect(Drops)}.block first do
+              |
+            end
+          end
+        end
+        """)
+
+      assert env.variables == ["first"]
+    end
+
     test "reads only the code before the cursor" do
       env =
         cursor_env("""

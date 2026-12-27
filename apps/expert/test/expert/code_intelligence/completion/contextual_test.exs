@@ -2,7 +2,7 @@ defmodule Expert.CodeIntelligence.Completion.ContextualTest do
   use Expert.Test.Expert.CompletionCase
   use Patch
 
-  alias Expert.EngineApi
+  alias Expert.CodeIntelligence.Completion.Candidates
   alias Expert.Integrations
   alias Expert.Integrations.SemanticMetadata
   alias Expert.Integrations.SemanticMetadata.Completion.Result
@@ -17,7 +17,7 @@ defmodule Expert.CodeIntelligence.Completion.ContextualTest do
       []
     })
 
-    patch(EngineApi, :complete, [
+    patch(Candidates, :for_env, [
       %Candidate.Module{name: "OrdinaryModule", full_name: "OrdinaryModule", metadata: %{}}
     ])
 
@@ -33,7 +33,7 @@ defmodule Expert.CodeIntelligence.Completion.ContextualTest do
       [:wrap_list]
     })
 
-    patch(EngineApi, :complete, [
+    patch(Candidates, :for_env, [
       %Candidate.Module{name: "OrdinaryModule", full_name: "OrdinaryModule", metadata: %{}}
     ])
 
@@ -107,7 +107,7 @@ defmodule Expert.CodeIntelligence.Completion.ContextualTest do
   test "ignored contextual completion uses ordinary completion", %{project: project} do
     patch(Integrations, :complete, :ignore)
 
-    patch(EngineApi, :complete, [
+    patch(Candidates, :for_env, [
       %Candidate.Module{name: "OrdinaryModule", full_name: "OrdinaryModule", metadata: %{}}
     ])
 
@@ -137,7 +137,7 @@ defmodule Expert.CodeIntelligence.Completion.ContextualTest do
   end
 
   defp contextual(%Result{} = result) do
-    patch(EngineApi, :complete, [])
+    patch(Candidates, :for_env, [])
     patch(SemanticMetadata, :complete, result)
   end
 end

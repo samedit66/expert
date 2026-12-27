@@ -8,7 +8,7 @@ defmodule Expert.CodeIntelligence.Completion.Translations.CallbackTest do
     test "suggest callbacks", %{project: project} do
       source = ~q[
         defmodule MyServer do
-          use GenServer
+          @behaviour GenServer
           def handle_inf|
         end
       ]
@@ -25,8 +25,8 @@ defmodule Expert.CodeIntelligence.Completion.Translations.CallbackTest do
     test "suggest callbacks without def", %{project: project} do
       source = ~q[
         defmodule MyServer do
-          use GenServer
-          child_sp|
+          @behaviour GenServer
+          code_ch|
         end
       ]
 
@@ -35,16 +35,17 @@ defmodule Expert.CodeIntelligence.Completion.Translations.CallbackTest do
         |> complete(source)
         |> fetch_completion(
           kind: CompletionItemKind.interface(),
-          label: "child_spec(init_arg)"
+          label: "code_change(old_vsn, state, extra)"
         )
 
       assert {:ok, lsp_edits} = Convertible.to_lsp(completion.text_edit)
-      assert [%{range: %{start: %{character: 2}, end: %{character: 10}}}] = List.wrap(lsp_edits)
+      assert [%{range: %{start: %{character: 2}, end: %{character: 9}}}] = List.wrap(lsp_edits)
 
       assert apply_completion(completion) == """
              defmodule MyServer do
-               use GenServer
-               def child_spec(${1:init_arg}) do
+               @behaviour GenServer
+               @impl true
+             def code_change(${1:old_vsn}, ${2:state}, ${3:extra}) do
                $0
              end
              end
@@ -54,7 +55,7 @@ defmodule Expert.CodeIntelligence.Completion.Translations.CallbackTest do
     test "do not add parens if they're already present", %{project: project} do
       source = ~q[
         defmodule MyServer do
-          use GenServer
+          @behaviour GenServer
           def handle_inf|(msg, state)
         end
       ]
@@ -71,7 +72,7 @@ defmodule Expert.CodeIntelligence.Completion.Translations.CallbackTest do
     test "does not add second @impl if one is already present", %{project: project} do
       source = ~q[
         defmodule MyServer do
-          use GenServer
+          @behaviour GenServer
           @impl true
           def handle_inf|
         end
@@ -84,7 +85,7 @@ defmodule Expert.CodeIntelligence.Completion.Translations.CallbackTest do
 
       assert apply_completion(completion) == """
              defmodule MyServer do
-               use GenServer
+               @behaviour GenServer
                @impl true
                def handle_info(${1:msg}, ${2:state}) do
                $0

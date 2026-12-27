@@ -2,13 +2,13 @@ defmodule Expert.CodeIntelligence.Completion.Translations.GenericTest do
   use Expert.Test.Expert.CompletionCase
   use Patch
 
-  alias Expert.EngineApi
+  alias Expert.CodeIntelligence.Completion.Candidates
   alias Forge.Completion.Candidate
   alias GenLSP.Enumerations.CompletionItemKind
   alias GenLSP.Structures.MarkupContent
 
   test "completes a generic candidate with its detail and documentation", %{project: project} do
-    patch(EngineApi, :complete, [
+    patch(Candidates, :for_env, [
       %Candidate.Generic{
         label: "email",
         detail: "Field",
@@ -29,7 +29,7 @@ defmodule Expert.CodeIntelligence.Completion.Translations.GenericTest do
   end
 
   test "applies a generic snippet after the typed atom prefix", %{project: project} do
-    patch(EngineApi, :complete, [
+    patch(Candidates, :for_env, [
       %Candidate.Generic{
         label: "{:array, inner_type}",
         detail: "Type",

@@ -2,7 +2,6 @@ defmodule Expert.CodeIntelligence.Completion.Translations.ModuleOrBehaviourTest 
   use Expert.Test.Expert.CompletionCase
   use Patch
 
-  alias Expert.EngineApi
   alias GenLSP.Enumerations.CompletionItemKind
   alias GenLSP.Enumerations.InsertTextFormat
 
@@ -230,9 +229,8 @@ defmodule Expert.CodeIntelligence.Completion.Translations.ModuleOrBehaviourTest 
       assert {:ok, completion} =
                project
                |> complete(source)
-               |> fetch_completion(kind: CompletionItemKind.struct())
+               |> fetch_completion(kind: CompletionItemKind.struct(), label: "Account")
 
-      assert completion.label == "Account"
       assert apply_completion(completion) == expected
     end
 
@@ -310,10 +308,8 @@ defmodule Expert.CodeIntelligence.Completion.Translations.ModuleOrBehaviourTest 
          %{
            project: project
          } do
-      patch(EngineApi, :project_apps, [:project, :ex_unit, :stream_data])
-
       source = ~q[
-        use En|
+        use ExU|
       ]
 
       assert [ex_unit_completion] = complete(project, source)

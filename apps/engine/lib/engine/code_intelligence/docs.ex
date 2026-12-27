@@ -19,6 +19,10 @@ defmodule Engine.CodeIntelligence.Docs do
   """
   @spec for_module(module(), [opt]) :: {:ok, Docs.t()} | {:error, any()}
         when opt: {:exclude_hidden, boolean()}
+  def for_module(module, opts) when is_binary(module) do
+    with {:ok, module} <- Modules.from_string(module), do: for_module(module, opts)
+  end
+
   def for_module(module, opts) when is_atom(module) do
     exclude_hidden? = Keyword.get(opts, :exclude_hidden, false)
 

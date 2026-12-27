@@ -83,7 +83,10 @@ defmodule Forge.Ast.Analysis do
           %{
             module: module() | nil,
             imports: [{module(), String.t(), arity()}],
-            aliases: %{[atom()] => module()}
+            aliases: %{[atom()] => module()},
+            variables: [String.t()],
+            function: {String.t(), arity()} | nil,
+            definitions: [{:function | :macro, String.t(), arity()}]
           }
           | nil
   def cursor_env(%Document{} = document, %Position{} = position) do
@@ -100,7 +103,17 @@ defmodule Forge.Ast.Analysis do
           Map.new(env.aliases, fn {as, module} ->
             {:elixir, segments} = Forge.Ast.Module.safe_split(as, as: :atoms)
             {segments, module}
-          end)
+          end),
+        variables: env.variables |> Enum.map(&Atom.to_string/1) |> Enum.sort(),
+        function: with({name, arity} <- env.function, do: {Atom.to_string(name), arity}),
+        definitions:
+          for(
+            {kind, definitions} <- [function: env.functions, macro: env.macros],
+            {module, definitions} <- definitions,
+            module == env.module,
+            {name, arity} <- definitions,
+            do: {kind, Atom.to_string(name), arity}
+          )
       }
     else
       _ -> nil

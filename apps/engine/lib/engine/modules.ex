@@ -226,6 +226,17 @@ defmodule Engine.Modules do
     with_prefix("Elixir." <> prefix, mfa)
   end
 
+  @doc """
+  Returns the names of the modules on the code path that start with a prefix, without loading them.
+  """
+  @spec names_with_prefix(String.t()) :: [String.t()]
+  def names_with_prefix(prefix) when is_binary(prefix) do
+    for {name, _already_loaded?} <- all_modules(),
+        String.starts_with?(name, prefix),
+        not Forge.Namespace.Module.prefixed?(name),
+        do: name
+  end
+
   defp apply_predicate(module_arg, {invoked_module, function, args}) do
     apply(invoked_module, function, [module_arg | args])
   end

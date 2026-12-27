@@ -48,6 +48,16 @@ defmodule Engine do
     to: Engine.Completion,
     as: :struct_fields
 
+  defdelegate struct_fields(module), to: Engine.Completion
+
+  defdelegate module_names(prefix), to: Engine.Modules, as: :names_with_prefix
+
+  defdelegate module_details(names), to: Engine.Completion
+
+  defdelegate exports(requests), to: Engine.Completion
+
+  defdelegate behaviours(module), to: Engine.Completion
+
   defdelegate declaration(document, position), to: CodeIntelligence.Declaration
 
   defdelegate definition(document, position), to: CodeIntelligence.Definition

@@ -111,6 +111,26 @@ defmodule Expert.EngineApi do
     call(project, Engine, :print_atoms, [names])
   end
 
+  def struct_fields(%Project{} = project, module) when is_binary(module) do
+    call(project, Engine, :struct_fields, [module])
+  end
+
+  def module_names(%Project{} = project, prefix) when is_binary(prefix) do
+    call(project, Engine, :module_names, [prefix])
+  end
+
+  def module_details(%Project{} = project, names) do
+    call(project, Engine, :module_details, [names])
+  end
+
+  def exports(%Project{} = project, requests) do
+    call(project, Engine, :exports, [requests])
+  end
+
+  def behaviours(%Project{} = project, module) when is_binary(module) do
+    call(project, Engine, :behaviours, [module])
+  end
+
   def complete_struct_fields(%Project{} = project, %Analysis{} = analysis, %Position{} = position) do
     call(project, Engine, :complete_struct_fields, [
       analysis,
@@ -157,8 +177,9 @@ defmodule Expert.EngineApi do
     call(project, Engine.Modules, :from_string, [module_name])
   end
 
-  @spec docs(Project.t(), module()) :: {:ok, CodeIntelligence.Docs.t()} | {:error, any()}
-  def docs(%Project{} = project, module, opts \\ []) when is_atom(module) do
+  @spec docs(Project.t(), module() | String.t()) ::
+          {:ok, CodeIntelligence.Docs.t()} | {:error, any()}
+  def docs(%Project{} = project, module, opts \\ []) when is_atom(module) or is_binary(module) do
     call(project, Engine, :docs, [module, opts])
   end
 
